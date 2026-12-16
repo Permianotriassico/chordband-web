@@ -204,6 +204,11 @@ export function createStarterScore(): Score {
     ['F7', '', '', ''], ['F7', '', '', ''], ['C7', '', '', ''], ['C7', '', '', ''],
     ['G7', '', '', ''], ['F7', '', '', ''], ['C7', '', '', ''], ['G7', '', '', ''],
     ['C7', '', '', ''], ['F7', '', '', ''], ['%', '', '', ''], ['G7', '', '', ''],
+    // Second half: C / D sections re-harmonise the turnaround so the first screen is filled with chords.
+    ['C7', '', '', ''], ['A7', '', '', ''], ['Dm7', '', '', ''], ['G7', '', '', ''],
+    ['C7', '', '', ''], ['A7', '', '', ''], ['Dm7', '', '', ''], ['G7', '', '', ''],
+    ['F7', '', '', ''], ['F7', '', '', ''], ['C7', '', '', ''], ['A7', '', '', ''],
+    ['Dm7', '', '', ''], ['G7', '', '', ''], ['^C7', '', 'G7', ''], ['C7', '', '', ''],
   ];
   return createEmptyScore(rows.length, {
     title: 'Starter Blues in C',
@@ -212,12 +217,15 @@ export function createStarterScore(): Score {
     bpm: 120,
     styleId: 'medium-swing',
     timeSig: '4/4',
-    formNote: 'intro-A-A-B-A-B-C(solo)-A-B',
+    formNote: 'A-A-B-A-C-D-A-B',
     bars: rows.map((cells, i) => ({
       id: makeId('bar'),
       cells,
       ...(i === 0 ? { section: 'A' } : {}),
       ...(i === 8 ? { section: 'B' } : {}),
+      ...(i === 16 ? { section: 'C' } : {}),
+      ...(i === 24 ? { section: 'D' } : {}),
+      ...(i === rows.length - 1 ? { barline: 'final' as const } : {}),
     })),
   });
 }
