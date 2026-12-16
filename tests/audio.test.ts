@@ -5,7 +5,7 @@ import {
   isInstrumentId, instrumentsByGroup, groupOfInstrument, DEFAULT_INSTRUMENT_ID,
 } from '../src/audio/instruments';
 import { SYNTH_PATCH_NAMES, instrumentHasSynthFallback } from '../src/audio/synth';
-import { sampleNoteName, sampleUrl, isSampleCapable } from '../src/audio/sampler';
+import { sampleNoteName, sampleUrl, isSampleCapable, computeSampleNormalization } from '../src/audio/sampler';
 import { STYLE_CATALOG, STYLE_COUNT } from '../src/styles/catalog';
 import { DRUM_VOICES, DRUM_GM_NOTE } from '../src/audio/drums';
 import { createDefaultMixer } from '../src/store/useAppStore';
@@ -107,6 +107,98 @@ describe('45-voice instrument registry', () => {
         expect(mixer[track].reverb).toBeLessThanOrEqual(1);
       }
     }
+  });
+});
+
+describe('SoundFont loudness compensation', () => {
+  const makeBuffer = (fill: (i: number, sr: number) => number, seconds = 3, sr = 44100) => {
+    const length = Math.floor(seconds * sr);
+    const data = new Float32Array(length);
+    for (let i = 0; i < length; i += 1) data[i] = fill(i, sr);
+    return { sampleRate: sr, numberOfChannels: 1, length, getChannelData: (_ch: number) => data };
+  };
+  const stats = (buf: ReturnType<typeof makeBuffer>, gain: number, frames = 44100) => {
+    const d = buf.getChannelData(0);
+    let peak = 0;
+    let sum = 0;
+    const n = Math.min(frames, d.length);
+    for (let i = 0; i < n; i += 1) {
+      const v = d[i] * gain;
+      if (Math.abs(v) > peak) peak = Math.abs(v);
+      sum += v * v;
+    }
+    return { peak, rms: Math.sqrt(sum / n) };
+  };
+
+  it('boosts very quiet MusyngKite-style samples (piano peak ~0.03) into the synth level range', () => {
+    // A 440 Hz sine with peak 0.03 for one second, then a decaying tail — like the quiet piano MP3 samples.
+    const buf = makeBuffer((i, sr) => {
+      const t = i / sr;
+      return t < 1 ? 0.03 * Math.sin(2 * Math.PI * 440 * t) : 0;
+    });
+    const gain = computeSampleNormalization(buf);
+    expect(gain).toBeGreaterThan(5);
+    expect(gain).toBeLessThan(12); // RMS measured on the first second, not diluted over the 3s buffer
+    const s = stats(buf, gain, 44100);
+    expect(s.rms).toBeGreaterThan(0.2);
+    expect(s.rms).toBeLessThan(0.24);
+    expect(s.peak).toBeLessThanOrEqual(0.9);
+    // After the playback level 0.36 * velocity (~0.7) the peaks match the synth fallback (~0.2).
+    expect(s.peak * 0.36 * 0.7).toBeGreaterThan(0.06);
+    expect(s.peak * 0.36 * 0.7).toBeLessThan(0.3);
+  });
+
+  it('normalises bass / strings samples by RMS while respecting the 0.9 peak ceiling', () => {
+    // Bass-like: peak 0.093, RMS ~0.0384 → RMS-limited gain ≈ 5.7, peak after boost ≈ 0.53.
+    const bass = makeBuffer((i, sr) => (i < sr ? 0.093 * Math.sin(2 * Math.PI * 82 * i / sr) : 0));
+    const gb = computeSampleNormalization(bass);
+    expect(gb).toBeGreaterThan(3);
+    expect(gb).toBeLessThan(8);
+    const sb = stats(bass, gb, 44100);
+    expect(sb.rms).toBeGreaterThan(0.18);
+    expect(sb.peak).toBeLessThanOrEqual(0.9);
+    // Strings-like sine (peak 0.157, RMS 0.111): RMS-limited gain ≈ 1.98, normalised RMS ≈ 0.22.
+    const strings = makeBuffer((i, sr) => (i < sr ? 0.157 * Math.sin(2 * Math.PI * 220 * i / sr) : 0));
+    const gs = computeSampleNormalization(strings);
+    const ss = stats(strings, gs, 44100);
+    expect(gs).toBeGreaterThan(1.5);
+    expect(gs).toBeLessThan(4);
+    expect(ss.peak).toBeLessThanOrEqual(0.9001);
+    expect(ss.rms).toBeGreaterThan(0.19);
+    expect(ss.rms).toBeLessThan(0.24);
+    // High-crest spiky sample: the 0.9 peak ceiling wins over the RMS target.
+    const spiky = makeBuffer((i) => (i % 1000 === 0 ? 0.8 : 0), 1);
+    const gsp = computeSampleNormalization(spiky);
+    const ssp = stats(spiky, gsp, 44100);
+    expect(gsp).toBeGreaterThan(1);
+    expect(gsp).toBeLessThan(1.2);
+    expect(ssp.peak).toBeLessThanOrEqual(0.9001);
+    expect(ssp.peak).toBeGreaterThan(0.89);
+  });
+
+  it('handles multi-channel buffers, caps extreme boosts and leaves silence untouched', () => {
+    const sr = 44100;
+    const n = sr * 2;
+    const left = new Float32Array(n);
+    const right = new Float32Array(n);
+    for (let i = 0; i < n; i += 1) {
+      left[i] = 0.05 * Math.sin(2 * Math.PI * 330 * i / sr);
+      right[i] = 0.025 * Math.sin(2 * Math.PI * 330 * i / sr + 0.4);
+    }
+    const stereo = { sampleRate: sr, numberOfChannels: 2, length: n, getChannelData: (ch: number) => (ch === 0 ? left : right) };
+    const g = computeSampleNormalization(stereo);
+    expect(g).toBeGreaterThan(1);
+    expect(g).toBeLessThan(40);
+    const peak = Math.max(0.05, 0.025) * g;
+    expect(peak).toBeLessThanOrEqual(0.9001);
+    // Near-silent file: boost is capped, never Infinity/NaN.
+    const quiet = makeBuffer((i, sr2) => 0.0001 * Math.sin(2 * Math.PI * 440 * i / sr2), 1);
+    const gq = computeSampleNormalization(quiet);
+    expect(Number.isFinite(gq)).toBe(true);
+    expect(gq).toBeLessThanOrEqual(40);
+    // Digital silence → unity gain.
+    const silent = makeBuffer(() => 0, 1);
+    expect(computeSampleNormalization(silent)).toBe(1);
   });
 });
 

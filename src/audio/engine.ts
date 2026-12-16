@@ -327,9 +327,11 @@ function scheduleBandEvent(rt: EngineRuntime, ev: BandEvent, time: number, secPe
   const instrument = pickMelodicInstrument(def);
   const midi = Math.round(clamp(ev.midi + state.keyOffset, 0, 127));
   if (instrument.engine === 'soundfont' && instrument.sfInstrument && !instrument.sampledDrums && isSampleCapable(instrument.id)) {
+    // Samples are loudness-normalised (RMS≈0.22, peak ceiling 0.9) in SampleBank;
+    // 0.36 keeps their peak/RMS in the same range as the SynthEngine fallback voices.
     const ok = rt.samples.playSample(
       instrument.sfInstrument, midi, at, durSec, ev.velocity,
-      rt.graph.input(ev.track), 0.27 * instrument.trim,
+      rt.graph.input(ev.track), 0.36 * instrument.trim,
     );
     if (ok) return;
   }

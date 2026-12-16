@@ -49,7 +49,7 @@ npm install
 npm run dev        # 本地开发，打开终端提示的地址（默认 http://localhost:5173）
 npm run build      # TypeScript 类型检查 + 生产构建到 dist/
 npm run preview    # 本地预览构建产物（默认 http://localhost:4173）
-npm run test       # Vitest 单元测试（278 项）
+npm run test       # Vitest 单元测试（281 项）
 npm run e2e        # 浏览器 E2E（先启动 preview，并确保已安装 Chrome）
 ```
 
@@ -176,7 +176,7 @@ npm run e2e -- http://127.0.0.1:4173/ D:/OpenCode/temp
 
 ### 双引擎机制
 
-1. **原声/电声**：播放时按需从开源 `midi-js-soundfonts`（MusyngKite，`https://gleitz.github.io/midi-js-soundfonts/MusyngKite/…`）懒加载当前音符采样，并在首次需要时立即用内置 Web Audio 参数合成发声，采样到达后自动用于后续音符；解码后的采样缓存在 **IndexedDB**（`chordband-web-samples`），断网或 CDN 不可用时完全回退到参数合成，绝不静音。每个乐器连续失败 3 次后会在本次会话停用该乐器的网络请求，避免拖慢播放。
+1. **原声/电声**：播放时按需从开源 `midi-js-soundfonts`（MusyngKite，`https://gleitz.github.io/midi-js-soundfonts/MusyngKite/…`）懒加载当前音符采样，并在首次需要时立即用内置 Web Audio 参数合成发声，采样到达后自动用于后续音符；解码后的采样缓存在 **IndexedDB**（`chordband-web-samples`），断网或 CDN 不可用时完全回退到参数合成，绝不静音。MusyngKite 的 MP3 原始母带音量极低（钢琴峰值约 0.03、颤音琴约 0.05），因此采样解码后会按首秒 RMS 自动归一化（目标 0.22、峰值上限 0.9），再以与合成兜底一致的播放增益发声，避免“采样加载完成后突然变小声”。每个乐器连续失败 3 次后会在本次会话停用该乐器的网络请求，避免拖慢播放。
 2. **电子音色**： oscillator/FM/滤波/包络/失真/噪声全部实时参数合成，零网络依赖。
 3. **离线 WAV**：为避免数万 AudioNode 拖慢渲染，离线渲染使用「单振荡器精简合成 + 轻量延迟混响网络」保持每个音色的包络与音色家族，同时完整应用混音台 Mute/Solo/音量/Pan/混响、移调与速度设置；34 秒伴奏在无头 Chrome 中约 13 秒完成渲染（真机通常更快）。
 
@@ -296,7 +296,7 @@ chordband-web/
 │  ├─ hooks/                  # 全局快捷键
 │  ├─ components/             # Header / Footer / ScoreGrid / MobileKeypad / HarmonyHintBar / 各弹窗
 │  ├─ App.tsx · main.tsx · index.css
-├─ tests/                     # 7 个 Vitest 测试文件（278 项）
+├─ tests/                     # 7 个 Vitest 测试文件（281 项）
 ├─ scripts/                   # e2e.mjs（Playwright 浏览器验收）、screenshot.mjs（开发截图）
 ├─ .github/workflows/deploy.yml
 ├─ vite.config.ts · tailwind.config.js · postcss.config.js · tsconfig*.json
@@ -312,7 +312,7 @@ chordband-web/
 当前状态（全部通过）：
 
 - `npx tsc --noEmit -p tsconfig.app.json`：**0 错误**
-- `npm run test`：**7 个测试文件、278 项测试全部通过**
+- `npm run test`：**7 个测试文件、281 项测试全部通过**
 - `npm run build`：**构建成功**（主入口约 410 kB / gzip 138 kB；jsPDF 按需拆分为独立 chunk）
 - `npm run e2e`（本地 preview + Chrome）：**45/45 项检查通过，零 Console Error / Uncaught Exception**
 

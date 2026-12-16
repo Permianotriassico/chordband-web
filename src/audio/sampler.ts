@@ -78,6 +78,51 @@ interface CachedSample {
   buffer: AudioBuffer;
   /** MIDI note of the original sample (for nearest-sample pitch-shift fallback). */
   rootMidi: number;
+  /** Loudness compensation so quiet SoundFont MP3s match the synth fallback level. */
+  normGain: number;
+}
+
+/**
+ * The open-source MusyngKite MP3s are mastered very quietly (acoustic piano
+ * peaks around 0.03, vibraphone around 0.05). Playing them at the same gain as
+ * our synth makes every sampled instrument collapse in volume as soon as the
+ * first samples finish loading. Normalise each sample so its first second
+ * reaches a healthy RMS while keeping headroom (peak ceiling 0.9).
+ */
+export function computeSampleNormalization(buffer: {
+  sampleRate: number;
+  numberOfChannels: number;
+  length: number;
+  getChannelData(channel: number): Float32Array;
+}): number {
+  const channels = Math.max(1, buffer.numberOfChannels || 1);
+  const sr = buffer.sampleRate || 44100;
+  const headFrames = Math.min(buffer.length, Math.max(1, Math.floor(sr * 1.0)));
+  let peak = 0;
+  let sumSq = 0;
+  let count = 0;
+  for (let ch = 0; ch < channels; ch += 1) {
+    const data = buffer.getChannelData(ch);
+    const n = Math.min(buffer.length, data.length);
+    for (let i = 0; i < n; i += 1) {
+      const v = data[i];
+      if (!Number.isFinite(v)) continue;
+      const a = Math.abs(v);
+      if (a > peak) peak = a;
+      if (i < headFrames) {
+        sumSq += v * v;
+        count += 1;
+      }
+    }
+  }
+  if (peak < 1e-5) return 1;
+  const rms = count > 0 ? Math.sqrt(sumSq / count) : 0;
+  const TARGET_RMS = 0.22;
+  const PEAK_CEILING = 0.9;
+  const rmsGain = rms > 1e-6 ? TARGET_RMS / rms : Infinity;
+  const peakGain = PEAK_CEILING / peak;
+  // Clamp to avoid boosting mp3 noise floor absurdly; samples needing > 40× are effectively silent files.
+  return Math.max(0.25, Math.min(40, Math.min(rmsGain, peakGain)));
 }
 
 export class SampleBank {
@@ -112,14 +157,14 @@ export class SampleBank {
       this.request(sfInstrument, midi);
       return false;
     }
-    const { buffer, rootMidi } = hit;
+    const { buffer, rootMidi, normGain } = hit;
     const src = this.ctx.createBufferSource();
     src.buffer = buffer;
     src.playbackRate.value = Math.pow(2, (midi - rootMidi) / 12);
     const g = this.ctx.createGain();
     const t = Math.max(0, startTime);
     const dur = Math.max(0.04, durationSec);
-    const peak = Math.max(0.0002, level * Math.max(0.05, Math.min(1, velocity)));
+    const peak = Math.max(0.0002, level * normGain * Math.max(0.05, Math.min(1, velocity)));
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(peak, t + 0.006);
     g.gain.setValueAtTime(peak, Math.max(t + 0.007, t + dur));
@@ -202,7 +247,8 @@ export class SampleBank {
         }
       }
       const buffer = await this.decode(data);
-      const sample: CachedSample = { buffer, rootMidi: midi };
+      const normGain = computeSampleNormalization(buffer);
+      const sample: CachedSample = { buffer, rootMidi: midi, normGain };
       this.cache.set(key, sample);
       return buffer;
     } catch {
