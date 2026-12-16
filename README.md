@@ -49,7 +49,7 @@ npm install
 npm run dev        # 本地开发，打开终端提示的地址（默认 http://localhost:5173）
 npm run build      # TypeScript 类型检查 + 生产构建到 dist/
 npm run preview    # 本地预览构建产物（默认 http://localhost:4173）
-npm run test       # Vitest 单元测试（281 项）
+npm run test       # Vitest 单元测试（299 项）
 npm run e2e        # 浏览器 E2E（先启动 preview，并确保已安装 Chrome）
 ```
 
@@ -77,7 +77,12 @@ npm run e2e -- http://127.0.0.1:4173/ D:/OpenCode/temp
   - `| C [空] [空] [空] |` → C 占满 4 拍。
 - 4 格全填 = 每拍换一个和弦。
 - 每个小节可单独覆盖拍号（小节设置弹窗）、反复起止 `|:` `:|`、一/二房子 `1.` `2.`、小节线（单线/双线/终止线）与段落标记 `in / A / B / C / D / V / Segno / Coda`。
-- 曲式备注（如 `intro-A-A-B-A-B-C(solo)-A-B`）显示在谱面顶部，并进入所有乐谱类导出。
+- **曲式脚本驱动演奏顺序**：当曲式字段是纯段落序列（如 `A-A-B-A`、紧凑写法 `AABA` / `aaba`、`A×2-B-A`、`intro-A-A-B-A×2`，可用 `-` / 空格 / 逗号分隔，括号注释如 `(solo)` 会被忽略），且每个段落名在谱面中**唯一存在**（点击小节号 → 段落，给每段首小节打上 `A`、`B` 等标记）时，播放、MIDI 与 WAV 会按曲式展开：
+  - 只写一遍 A 段（2 小节）和 B 段（2 小节），标记段落并在曲式里填 `A-A-B-A`，就会按 **A → A → B → A** 演奏共 8 小节；乐谱本身仍只保留 A、B 两段，保持简洁。
+  - 播放高亮会映射回原始写定小节；顶部显示 `→ 演奏 N 小节`，曲式条显示 `演奏 N 小节` 徽标。小节内的反复记号会在每一次段落重复时独立展开。
+  - 支持 `intro` 作为段落 `in` 的别名、`×N` / `xN` / `*N` 重复计数（1–8 次）；最多展开 2048 小节。
+  - 若曲式只是说明文字（如 `Through-composed · 200 bars`）、引用了不存在的段落（如没写 C 段却填了 `C(solo)`）或存在重名段落，则**不展开**，自动退回按写定顺序播放；顶部曲式条显示「仅备注」，「曲名信息」弹窗会实时提示具体原因（缺少哪个段落等）。
+  - 曲式也显示在谱面顶部，并写入纯文本 / PNG / PDF 等乐谱类导出；描述性说明文字仍可作为普通备注使用。
 
 ### 和弦符号
 
@@ -296,7 +301,7 @@ chordband-web/
 │  ├─ hooks/                  # 全局快捷键
 │  ├─ components/             # Header / Footer / ScoreGrid / MobileKeypad / HarmonyHintBar / 各弹窗
 │  ├─ App.tsx · main.tsx · index.css
-├─ tests/                     # 7 个 Vitest 测试文件（281 项）
+├─ tests/                     # 8 个 Vitest 测试文件（299 项）
 ├─ scripts/                   # e2e.mjs（Playwright 浏览器验收）、screenshot.mjs（开发截图）
 ├─ .github/workflows/deploy.yml
 ├─ vite.config.ts · tailwind.config.js · postcss.config.js · tsconfig*.json
@@ -312,14 +317,15 @@ chordband-web/
 当前状态（全部通过）：
 
 - `npx tsc --noEmit -p tsconfig.app.json`：**0 错误**
-- `npm run test`：**7 个测试文件、281 项测试全部通过**
+- `npm run test`：**8 个测试文件、299 项测试全部通过**
 - `npm run build`：**构建成功**（主入口约 410 kB / gzip 138 kB；jsPDF 按需拆分为独立 chunk）
 - `npm run e2e`（本地 preview + Chrome）：**45/45 项检查通过，零 Console Error / Uncaught Exception**
 
 测试范围：
 
 - **乐理核心**：107 项和弦解析（含 30+ 复杂和弦、斜杠低音、扩展与变化音、特殊记号与非法输入）、44 项移调/等音拼写/乐器视图/Capo 计算、43 项时间线（空格延续、`%`、反复/房子、`^`/`^^` 在 Straight/Swing/复合拍号下的精确 Tick、Rest/Shot/Hold、250 小节编译耗时 <50 ms、512 小节上限）。
-- **编配与音色**：32 曲风 × 6 拍号 × 抢拍/斜杠进行、Rest/Shot/Hold 全风格检查、Walking Bass 根音/半音导音、斜杠低音强制优先、Voice Leading 移动距离、Push 作用域逐轨 Tick、250 小节与 512 小节混合拍号压力测试；45 种音色映射/分组/兜底合成覆盖、32 曲风默认音色校验、SoundFont 采样名映射。
+- **曲式编排**：18 项（只写一遍 A/B 段填入 `A-A-B-A` 或 `aaba` 展开为 A→A→B→A、写定小节索引回映、风格引擎/演示曲随曲式重复、段落内反复独立展开、`×N` 计数与 `intro` 别名、缺段落/重名/说明文字自动回退、容纳 200 小节压测模板等）。
+- **编配与音色**：32 曲风 × 6 拍号 × 抢拍/斜杠进行、Rest/Shot/Hold 全风格检查、Walking Bass 根音/半音导音、斜杠低音强制优先、Voice Leading 移动距离、Push 作用域逐轨 Tick、250 小节与 512 小节混合拍号压力测试；45 种音色映射/分组/兜底合成覆盖、32 曲风默认音色校验、SoundFont 采样名映射与静音/低电平样本响度归一化。
 - **导出与互通**：纯文本往返、ChordPro 往返、SMF 头/轨道/Program/CC/抢拍 Tick/移调/音符配对、WAV RIFF 头与 PCM 样本、iReal `hussle`/混淆往返、斜杠/小节线/段落/房子/反复/特殊记号往返、`^`/`^^` 降级计数、120 小节自动拆 3 片（48/48/24）及 HTML 歌单重新合并、MusicXML XML 合法性/`<harmony>`/斜杠低音/degree/排练号/反复/房子/复合拍号/非法字符、JSON 与 URL Hash 200 小节无损往返、10 首示范曲全链路。
 - **浏览器 E2E**：首屏渲染、示范曲切换、移调、曲风、混音台、练习弹窗、导出弹窗、iReal 警告、MusicXML 下载、真实 Offline WAV 渲染下载、PNG/PDF 下载、播放高亮、分享链接自动载入、移动端竖屏 4 小节/行/紧凑行高/大字号/无横向溢出/虚拟键盘/零控制台错误。
 

@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { tryParseChord } from '../../core/chordParser';
 import { displayChordText } from '../../core/transposer';
+import { compileTimeline } from '../../core/timelineCompiler';
 import { slotCountFor } from '../../core/types';
 import { displaySemitonesFor, useAppStore } from '../../store/useAppStore';
 import { usePlayheadStore } from '../../store/usePlayheadStore';
@@ -511,6 +512,8 @@ const ScoreRow = memo(function ScoreRow({ rowIndex, totalBars, registry, layout 
 export function ScoreGrid() {
   const totalBars = useAppStore((s) => s.score.bars.length);
   const formNote = useAppStore((s) => s.score.formNote);
+  const score = useAppStore((s) => s.score);
+  const formInfo = useMemo(() => compileTimeline(score).form, [score]);
   const layout = useGridLayout();
   const { barsPerRow, rowHeight } = layout;
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -649,6 +652,19 @@ export function ScoreGrid() {
               <span className="font-semibold uppercase tracking-[0.12em] text-muted">曲式 </span>
               {formNote || '点击顶部曲名，可编辑标题 / 作者 / 拍号 / 曲式备注'}
             </span>
+            {formNote.trim() && (
+              <span
+                className={`ml-1 flex-none rounded-full px-1.5 py-0.5 font-mono text-[9.5px] font-bold leading-none ${
+                  formInfo.applied ? 'bg-accent-soft text-accent' : 'border border-[var(--line)] text-faint'
+                }`}
+                data-testid="form-status"
+                title={formInfo.applied
+                  ? `按曲式 ${formInfo.tokens.join(' → ')} 演奏 ${formInfo.performedBars} 小节（播放 / MIDI / WAV）`
+                  : '当前曲式未匹配到段落标记，仅作备注显示；填写 A-A-B-A 并标记段落即可按曲式演奏'}
+              >
+                {formInfo.applied ? `演奏 ${formInfo.performedBars} 小节` : '仅备注'}
+              </span>
+            )}
           </span>
           <span className="ml-auto hidden shrink-0 items-center gap-1.5 xl:inline-flex">
             <kbd className="rounded border border-line px-1.5 py-0.5 font-mono text-[10px] text-muted">Space</kbd>

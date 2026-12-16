@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { keyName } from '../../core/pitch';
+import { describeFormArrangement } from '../../core/formArrangement';
+import { compileTimeline } from '../../core/timelineCompiler';
 import { MAX_BARS, MAX_BPM, MIN_BPM, TIME_SIGNATURES, type TimeSignature } from '../../core/types';
 import { getStyleMeta } from '../../styles/catalog';
 import { useAppStore } from '../../store/useAppStore';
@@ -7,8 +9,8 @@ import { Icon } from '../Icon';
 import { Modal } from '../Modal';
 
 const FORM_EXAMPLES = [
-  'intro-A-A-B-A-B-C(solo)-A-B',
-  'A-A-B-A-B-A-Coda',
+  'A-A-B-A',
+  'intro-A-A-B-A×2',
   'Verse-Chorus-Verse-Chorus-Bridge-Chorus×2',
 ];
 
@@ -23,6 +25,11 @@ export function ScoreInfoModal() {
 
   const close = () => useAppStore.getState().setModal(null);
   const style = getStyleMeta(score.styleId);
+  // Live preview of how the edited form note would drive playback (A-A-B-A etc.).
+  const formInfo = useMemo(
+    () => compileTimeline({ ...score, formNote }).form,
+    [score, formNote],
+  );
   const parsedBpm = Number(bpmText);
   const safeBpm = Math.max(MIN_BPM, Math.min(MAX_BPM, Number.isFinite(parsedBpm) ? Math.round(parsedBpm) : score.bpm));
   const parsedCount = Number(barCountText);
@@ -184,7 +191,7 @@ export function ScoreInfoModal() {
 
         <div>
           <label className="field-label" htmlFor="score-form">
-            曲式备注（显示在谱面上方，并写入乐谱导出）
+            曲式与演奏顺序（A-A-B-A 会驱动播放 / MIDI / WAV 按段落展开；显示在谱面上方并写入乐谱导出）
           </label>
           <textarea
             id="score-form"
@@ -192,7 +199,7 @@ export function ScoreInfoModal() {
             value={formNote}
             maxLength={300}
             onChange={(e) => setFormNote(e.target.value)}
-            placeholder="例如：intro-A-A-B-A-B-C(solo)-A-B"
+            placeholder="例如：A-A-B-A（需先用小节号 → 段落 标记 A、B 段首小节）"
             data-testid="form-note-input"
           />
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -207,6 +214,19 @@ export function ScoreInfoModal() {
               </button>
             ))}
           </div>
+          <div
+            className={`mt-2 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold leading-relaxed ${
+              formInfo.applied
+                ? 'border-[color-mix(in_srgb,var(--accent)_40%,transparent)] bg-[var(--accent-soft)] text-accent'
+                : 'border-[var(--line)] bg-[var(--panel)] text-muted'
+            }`}
+            data-testid="form-status-hint"
+          >
+            {describeFormArrangement(formInfo)}
+          </div>
+          <p className="mt-1 text-[10.5px] leading-relaxed text-faint">
+            用法：只写一遍 A、B 两段，分别在小节设置里标记段落后，把曲式填成 <code className="font-mono text-muted">A-A-B-A</code> 或直接写 <code className="font-mono text-muted">AABA</code>，播放就会按 A → A → B → A 进行。支持 <code className="font-mono text-muted">A×2</code> 重复计数、<code className="font-mono text-muted">intro</code> 对应 <code className="font-mono text-muted">in</code> 段落，以及 <code className="font-mono text-muted">(solo)</code> 之类的括号注释；未匹配到段落的文字（如纯说明文字）只会作为备注显示，播放仍按谱面顺序进行。
+          </p>
         </div>
       </div>
     </Modal>

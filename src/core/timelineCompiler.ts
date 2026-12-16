@@ -12,6 +12,7 @@
  * renderer and MIDI exporter all consume the same output.
  */
 import { type ParsedChord, tryParseChord } from './chordParser';
+import { analyzeFormArrangement, summarizeFormArrangement, type FormSummary } from './formArrangement';
 import {
   type Bar,
   type PushScope,
@@ -84,6 +85,8 @@ export interface Timeline {
   expandedTicks: number;
   eventsPerBar: number;
   warnings: string[];
+  /** Form-note arrangement status (A-A-B-A etc.) and performed bar count. */
+  form: FormSummary;
 }
 
 export interface CompileOptions {
@@ -292,7 +295,11 @@ export function compileTimeline(score: Score, options: CompileOptions = {}): Tim
   const warnings: string[] = [];
   const swing = clamp(Number.isFinite(options.swing) ? (options.swing as number) : 0, SWING_MIN, SWING_MAX);
   const defaultPushScope: PushScope = options.defaultPushScope ?? 'all';
-  const resolved = resolveWrittenBars(score, warnings);
+  // A valid form script (e.g. A-A-B-A) expands to a performance score first;
+  // repeats/endings are then resolved per section pass and written indices are
+  // remapped back to the original chart for playhead highlighting.
+  const form = analyzeFormArrangement(score);
+  const resolved = resolveWrittenBars(form.effectiveScore, warnings);
   const writtenTicks = resolved.reduce((sum, rb) => sum + rb.barTicks, 0);
   const expanded = expandRepeats(resolved);
 
@@ -368,6 +375,16 @@ export function compileTimeline(score: Score, options: CompileOptions = {}): Tim
     playbackBars[playbackBars.length - 1].isLast = true;
   }
 
+  if (form.applied && form.sourceOrder.length > 0) {
+    const sourceOf = form.sourceOrder;
+    for (const pb of playbackBars) {
+      pb.writtenIndex = sourceOf[pb.writtenIndex] ?? pb.writtenIndex;
+    }
+    for (const ev of pending) {
+      ev.writtenBarIndex = sourceOf[ev.writtenBarIndex] ?? ev.writtenBarIndex;
+    }
+  }
+
   return {
     events: pending,
     playbackBars,
@@ -376,6 +393,7 @@ export function compileTimeline(score: Score, options: CompileOptions = {}): Tim
     expandedTicks: totalTicks,
     eventsPerBar: playbackBars.length ? pending.length / playbackBars.length : 0,
     warnings,
+    form: summarizeFormArrangement(form, playbackBars.length),
   };
 }
 

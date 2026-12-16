@@ -1,4 +1,6 @@
+import { useMemo } from 'react';
 import { keyName, mod } from '../core/pitch';
+import { compileTimeline } from '../core/timelineCompiler';
 import { getStyleMeta } from '../styles/catalog';
 import { displaySemitonesFor, useAppStore } from '../store/useAppStore';
 import { Icon } from './Icon';
@@ -13,6 +15,8 @@ export function Header() {
   const bpm = useAppStore((s) => s.score.bpm);
   const styleId = useAppStore((s) => s.score.styleId);
   const barCount = useAppStore((s) => s.score.bars.length);
+  const fullScore = useAppStore((s) => s.score);
+  const formInfo = useMemo(() => compileTimeline(fullScore).form, [fullScore]);
   const theme = useAppStore((s) => s.theme);
   const pastLen = useAppStore((s) => s.past.length);
   const futureLen = useAppStore((s) => s.future.length);
@@ -64,6 +68,11 @@ export function Header() {
             <span className="hidden truncate xs:inline">{style.name}</span>
             <span className="hidden sm:inline">·</span>
             <span className="hidden sm:inline">{barCount} 小节</span>
+            {formInfo.applied && formInfo.performedBars !== barCount && (
+              <span className="hidden font-semibold text-accent sm:inline" data-testid="performed-bars">
+                → 演奏 {formInfo.performedBars} 小节
+              </span>
+            )}
             {viewLabel && (
               <>
                 <span>·</span>

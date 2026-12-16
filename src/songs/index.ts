@@ -155,15 +155,15 @@ function buildStressBars(count: number): DemoBar[] {
 }
 
 export const DEMO_SONGS: readonly DemoSong[] = [
-  make({ id: 'blues-in-bb', title: 'Blue Hour Blues', composer: 'ChordBand Web', description: 'Bb 爵士布鲁斯 12 小节，Walking Bass 与摇摆钢琴声部连接。', badge: 'Jazz Blues', key: { tonic: 10, mode: 'major' }, bpm: 120, styleId: 'medium-swing', formNote: 'intro-A-A-B-A' }, blues),
+  make({ id: 'blues-in-bb', title: 'Blue Hour Blues', composer: 'ChordBand Web', description: 'Bb 爵士布鲁斯 12 小节，Walking Bass 与摇摆钢琴声部连接。', badge: 'Jazz Blues', key: { tonic: 10, mode: 'major' }, bpm: 120, styleId: 'medium-swing', formNote: 'A-A-B-A' }, blues),
   make({ id: 'ii-v-i-etude', title: 'Autumn Walk', composer: 'ChordBand Web', description: 'II-V-I 爵士练习：全曲围绕大调 II-V-I、副属与变化属七展开。', badge: 'II-V-I', key: { tonic: 0, mode: 'major' }, bpm: 132, styleId: 'medium-swing', formNote: 'A-A-B-A' }, iiVI),
-  make({ id: 'jpop-power-ballad', title: 'Rain Letter', composer: 'ChordBand Web', description: '日系力量抒情摇滚范例：钢琴柱式与分解、弦乐铺底、斜杠低音与密集抢拍。', badge: 'J-Pop Ballad', key: { tonic: 2, mode: 'major' }, bpm: 80, styleId: 'jpop-power-ballad', formNote: 'intro-A-A-B-A-B-C(solo)-A-B' }, jpop),
-  make({ id: 'city-pop', title: 'Midnight Avenue', composer: 'ChordBand Web', description: 'City Pop 律动范例：清脆放克电吉他切分、电钢与灵动八度贝斯。', badge: 'City Pop', key: { tonic: 9, mode: 'major' }, bpm: 112, styleId: 'city-pop', formNote: 'intro-A-A-B-A-B' }, cityPop),
-  make({ id: 'j-rock', title: 'Blaze Runner', composer: 'ChordBand Web', description: 'J-Rock 高速抢拍演示：失真强力和弦、八分底鼓与 ^ / ^^ 密集切分。', badge: 'J-Rock', key: { tonic: 4, mode: 'minor' }, bpm: 172, styleId: 'j-rock', formNote: 'intro-A-A-B-A-B' }, jrock),
+  make({ id: 'jpop-power-ballad', title: 'Rain Letter', composer: 'ChordBand Web', description: '日系力量抒情摇滚范例：钢琴柱式与分解、弦乐铺底、斜杠低音与密集抢拍。', badge: 'J-Pop Ballad', key: { tonic: 2, mode: 'major' }, bpm: 80, styleId: 'jpop-power-ballad', formNote: 'intro-A-B' }, jpop),
+  make({ id: 'city-pop', title: 'Midnight Avenue', composer: 'ChordBand Web', description: 'City Pop 律动范例：清脆放克电吉他切分、电钢与灵动八度贝斯。', badge: 'City Pop', key: { tonic: 9, mode: 'major' }, bpm: 112, styleId: 'city-pop', formNote: 'A-A-B-A' }, cityPop),
+  make({ id: 'j-rock', title: 'Blaze Runner', composer: 'ChordBand Web', description: 'J-Rock 高速抢拍演示：失真强力和弦、八分底鼓与 ^ / ^^ 密集切分。', badge: 'J-Rock', key: { tonic: 4, mode: 'minor' }, bpm: 172, styleId: 'j-rock', formNote: 'A-A-B-A' }, jrock),
   make({ id: 'funk-neo-soul', title: 'Velvet Steps', composer: 'ChordBand Web', description: 'Funk / Neo-Soul：九和弦与十三和弦、醇厚电钢和带微延迟感的律动。', badge: 'Funk · Neo-Soul', key: { tonic: 2, mode: 'minor' }, bpm: 88, styleId: 'rnb-neo-soul', formNote: 'A-A-B-A' }, neoFunk),
   make({ id: 'bossa-nova', title: 'Tidal Breeze', composer: 'ChordBand Web', description: 'Bossa Nova：钢琴切分与尼龙吉他拨奏，标准 II-V 进行。', badge: 'Bossa Nova', key: { tonic: 5, mode: 'major' }, bpm: 132, styleId: 'bossa-nova', formNote: 'A-A-B-A' }, bossa),
-  make({ id: 'synthwave', title: 'Neon Highway', composer: 'ChordBand Web', description: 'Electronic Synthwave：琶音复音合成、锯齿贝斯与门限混响鼓组。', badge: 'Synthwave', key: { tonic: 1, mode: 'minor' }, bpm: 108, styleId: 'synthwave', formNote: 'intro-A-A-B-A-B' }, synthwave),
-  make({ id: 'folk-ballad', title: 'Paper Kite', composer: 'ChordBand Web', description: '原声民谣小品：钢弦扫弦、尼龙分解与斜杠低音。', badge: 'Acoustic Folk', key: { tonic: 7, mode: 'major' }, bpm: 92, styleId: 'acoustic-folk', formNote: 'A-A-B-A' }, folk),
+  make({ id: 'synthwave', title: 'Neon Highway', composer: 'ChordBand Web', description: 'Electronic Synthwave：琶音复音合成、锯齿贝斯与门限混响鼓组。', badge: 'Synthwave', key: { tonic: 1, mode: 'minor' }, bpm: 108, styleId: 'synthwave', formNote: 'A-A-B-A' }, synthwave),
+  make({ id: 'folk-ballad', title: 'Paper Kite', composer: 'ChordBand Web', description: '原声民谣小品：钢弦扫弦、尼龙分解与斜杠低音。', badge: 'Acoustic Folk', key: { tonic: 7, mode: 'major' }, bpm: 92, styleId: 'acoustic-folk', formNote: 'A-A' }, folk),
   make({ id: 'stress-200', title: 'Long Road (200 Bars)', composer: 'ChordBand Web', description: '200 小节长曲目压测模板：含 3/4、2/4、5/4、12/8 临时拍号、休止/短奏/长音、抢拍和 64 小节循环曲式。', badge: '200-Bar Stress', key: { tonic: 0, mode: 'major' }, bpm: 122, styleId: 'pop-rock', formNote: 'intro-A-B-C-D-V × 3 (200 bars)' }, buildStressBars(200)),
 ];
 
