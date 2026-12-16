@@ -1,0 +1,32 @@
+{
+  "name": "ChordBand Web — 和弦谱与智能伴奏",
+  "short_name": "ChordBand",
+  "description": "纯前端和弦谱编辑与智能 MIDI 伴奏生成器：32 种曲风、45 种音色、实时移调、多格式导出。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0D0F14",
+  "theme_color": "#0D0F14",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
